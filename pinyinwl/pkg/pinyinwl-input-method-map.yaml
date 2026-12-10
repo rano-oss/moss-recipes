@@ -1,0 +1,18 @@
+name: pinyinwl_input_method_map
+description: |
+    Create or upsert the "cn" layout in CosmicComp input_method_map when
+    pinyinwl is installed, updated, or removed. No fragment files — the
+    register script hardcodes the entry and keys off /usr/bin/pinyinwl.
+
+handlers:
+    rebuild:
+        run: "/usr/libexec/pinyinwl/register-input-method-map"
+        args: []
+
+paths:
+    "/usr/bin/pinyinwl":
+        handlers:
+            - rebuild
+    "/usr/libexec/pinyinwl/register-input-method-map":
+        handlers:
+            - rebuild

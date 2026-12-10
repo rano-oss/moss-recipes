@@ -1,0 +1,124 @@
+#!/bin/bash
+# Upsert this IME's layout into the single CosmicComp input_method_map.
+# Entry is hardcoded (no fragment files on the system). Presence of the IME
+# binary decides install vs uninstall.
+#
+#   no map yet        → create map with this layout only
+#   map exists        → add/update this layout key; leave others alone
+#   IME binary gone   → remove this layout key only
+set -euo pipefail
+
+LAYOUT="tw"
+IME_BIN="/usr/bin/chewingwl"
+ENTRY='( app_id: "chewingwl", command: "/usr/bin/chewingwl", label: "ㄅ", )'
+
+BASE="${COSMIC_COMP_V1:-/usr/share/cosmic/com.system76.CosmicComp/v1}"
+OUT="${BASE}/input_method_map"
+
+map_entries() {
+    local file="$1"
+    [ -f "$file" ] || return 0
+    tr -d '\r' <"$file" | tr '\n' ' ' | sed 's/}[[:space:]]*$//' | awk '
+    {
+        s = $0
+        sub(/^[[:space:]]*\{[[:space:]]*/, "", s)
+        while (match(s, /"([^"]+)"[[:space:]]*:/)) {
+            key = substr(s, RSTART + 1, index(substr(s, RSTART + 1), "\"") - 1)
+            sub(/^[^"]*"[^"]*"[[:space:]]*:[[:space:]]*/, "", s)
+            if (match(s, /,[[:space:]]*"[^"]+"[[:space:]]*:/)) {
+                body = substr(s, 1, RSTART - 1)
+                s = substr(s, RSTART + 1)
+                sub(/^,[[:space:]]*/, "", s)
+            } else {
+                body = s
+                s = ""
+            }
+            gsub(/^[[:space:]]+|[[:space:]]+$/, "", body)
+            gsub(/[[:space:]]+/, " ", body)
+            printf "%s\t%s\n", key, body
+        }
+    }'
+}
+
+map_is_missing_or_empty() {
+    local file="$1"
+    [ ! -f "$file" ] && return 0
+    [ ! -s "$file" ] && return 0
+    if ! grep -q '"' "$file"; then
+        return 0
+    fi
+    return 1
+}
+
+write_map() {
+    local dest="$1"
+    mkdir -p "$(dirname "$dest")"
+    {
+        echo '{'
+        local first=1 key body
+        while IFS=$'\t' read -r key body; do
+            [ -n "$key" ] || continue
+            if [ "$first" -eq 0 ]; then
+                printf ',\n'
+            fi
+            first=0
+            printf '    "%s": %s' "$key" "$body"
+        done
+        printf '\n}\n'
+    } >"${dest}.tmp"
+    mv -f "${dest}.tmp" "$dest"
+}
+
+upsert_layout() {
+    local dest="$1"
+    local out_file
+    out_file="$(mktemp)"
+
+    if [ -x "$IME_BIN" ] || [ -f "$IME_BIN" ]; then
+        if map_is_missing_or_empty "$dest"; then
+            printf '%s\t%s\n' "$LAYOUT" "$ENTRY" | write_map "$dest"
+            rm -f "$out_file"
+            return 0
+        fi
+        while IFS=$'\t' read -r key body_old; do
+            [ -n "$key" ] || continue
+            [ "$key" = "$LAYOUT" ] && continue
+            printf '%s\t%s\n' "$key" "$body_old"
+        done < <(map_entries "$dest") >"$out_file"
+        printf '%s\t%s\n' "$LAYOUT" "$ENTRY" >>"$out_file"
+        sort -t $'\t' -k1,1 -u "$out_file" | write_map "$dest"
+    else
+        if map_is_missing_or_empty "$dest"; then
+            rm -f "$out_file"
+            return 0
+        fi
+        while IFS=$'\t' read -r key body_old; do
+            [ -n "$key" ] || continue
+            [ "$key" = "$LAYOUT" ] && continue
+            printf '%s\t%s\n' "$key" "$body_old"
+        done < <(map_entries "$dest") >"$out_file"
+        if [ -s "$out_file" ]; then
+            sort -t $'\t' -k1,1 -u "$out_file" | write_map "$dest"
+        else
+            printf '{\n}\n' >"${dest}.tmp"
+            mv -f "${dest}.tmp" "$dest"
+        fi
+    fi
+    rm -f "$out_file"
+}
+
+upsert_layout "$OUT"
+
+for home in /home/* /root; do
+    [ -d "$home" ] || continue
+    user_v1="${home}/.config/cosmic/com.system76.CosmicComp/v1"
+    if [ -d "$user_v1" ]; then
+        upsert_layout "${user_v1}/input_method_map"
+        if [ "$(basename "$home")" != "root" ]; then
+            user="$(basename "$home")"
+            chown "${user}:${user}" "${user_v1}/input_method_map" 2>/dev/null || true
+        fi
+    fi
+done
+
+exit 0

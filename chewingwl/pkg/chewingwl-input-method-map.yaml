@@ -1,0 +1,18 @@
+name: chewingwl_input_method_map
+description: |
+    Create or upsert the "tw" layout in CosmicComp input_method_map when
+    chewingwl is installed, updated, or removed. No fragment files — the
+    register script hardcodes the entry and keys off /usr/bin/chewingwl.
+
+handlers:
+    rebuild:
+        run: "/usr/libexec/chewingwl/register-input-method-map"
+        args: []
+
+paths:
+    "/usr/bin/chewingwl":
+        handlers:
+            - rebuild
+    "/usr/libexec/chewingwl/register-input-method-map":
+        handlers:
+            - rebuild

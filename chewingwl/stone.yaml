@@ -3,17 +3,17 @@
 
 name        : chewingwl
 version     : "0.1.0"
-release     : 1011
+release     : 1018
 homepage    : https://github.com/rano-oss/chewingwl
 upstreams   :
     - git|https://github.com/rano-oss/chewingwl.git :
-        ref: c7f35da939b707898acab84f8c31a7e6e3b74478
+        ref: d0f43d0660c762e4ef0e886b365868682fad0214
 summary     : Chewing / Zhuyin input method for Wayland / COSMIC
 description : |
     Chewing IME for Wayland with xx-input-method support
     (branch experimental/xx-im-preedit-start).
-    Registers layout "tw" in CosmicComp input_method_map via a
-    fragment + moss sys trigger (removed again on uninstall).
+    On install/update, upserts layout "tw" into the single CosmicComp
+    input_method_map (no fragment drop-ins); removes that key on uninstall.
 license     : MIT
 builddeps   :
     - pkgconfig(xkbcommon)
@@ -26,6 +26,5 @@ build       : |
     %cargo_build
 install     : |
     %cargo_install
-    install -Dm755 %(pkgdir)/cosmic-ime-merge-map %(installroot)/usr/bin/cosmic-ime-merge-map
-    install -Dm644 %(pkgdir)/tw.ron %(installroot)%(datadir)/cosmic/com.system76.CosmicComp/v1/input_method_map.d/tw.ron
-    install -Dm644 %(pkgdir)/cosmic-input-method-map.yaml %(installroot)%(datadir)/moss/triggers/sys.d/cosmic-input-method-map.yaml
+    install -Dm755 %(pkgdir)/register-input-method-map %(installroot)/usr/libexec/chewingwl/register-input-method-map
+    install -Dm644 %(pkgdir)/chewingwl-input-method-map.yaml %(installroot)%(datadir)/moss/triggers/sys.d/chewingwl-input-method-map.yaml
