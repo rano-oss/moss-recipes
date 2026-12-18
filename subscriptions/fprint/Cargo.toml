@@ -1,0 +1,12 @@
+[package]
+name = "cosmic-settings-fprint-subscription"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+futures-util = "0.3"
+tracing.workspace = true
+zbus = "6.0"
