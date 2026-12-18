@@ -13,3 +13,7 @@ manifest.*.jsonc
 # Editor / OS
 *~
 .DS_Store
+**/dogfood.tar.xz
+**/dogfood.sha256
+**/*.stone
+**/stone.*.yaml

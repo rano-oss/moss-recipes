@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 rano-oss
+# SPDX-License-Identifier: MPL-2.0
+#
+# Local override of cosmic-osd with fingerprint + art on polkit auth dialogs.
+# Priority-100 local repo keeps this ahead of stream/unstable.
+
+name        : cosmic-osd
+version     : "1.12.0"
+release     : 1002
+homepage    : https://github.com/pop-os/cosmic-osd
+upstreams   :
+    # Packed local cosmic-osd tree (see pack-dogfood.sh).
+    # __RECIPE_DIR__ / __SHA256__ rewritten by just before boulder runs.
+    - "file://__RECIPE_DIR__/dogfood.tar.xz" : __SHA256__
+summary     : Cosmic Desktop OSD (fingerprint polkit)
+description : |
+    Cosmic OSD / polkit agent with parallel fingerprint verify via
+    net.reactivated.Fprint. On match writes a cosmic-fprint session ticket
+    admitted by pam_exec (fprintd package). Dialog shows FingerprintArt.
+    1002: honour CosmicFprint login_enabled (password-only when disabled).
+    1001: POLKIT_AGENT_HELPER_1=/usr/lib/polkit-1/polkit-agent-helper-1 (Aeryn).
+license     : GPL-3.0
+builddeps   :
+    - binary(just)
+    - binary(llvm-ar)
+    - pkgconfig(libinput)
+    - pkgconfig(libudev)
+    - pkgconfig(xkbcommon)
+rundeps     :
+    - name(fprintd)
+    - name(fprintd-pam)
+    - name(polkit)
+networking  : true
+setup       : |
+    export AR="${AR:-llvm-ar}"
+    %cargo_fetch
+build       : |
+    export AR="${AR:-llvm-ar}"
+    export POLKIT_AGENT_HELPER_1="/usr/lib/polkit-1/polkit-agent-helper-1"
+    CARGO_TARGET_DIR="target/%(target_triple)" just build-release
+install     : |
+    export AR="${AR:-llvm-ar}"
+    CARGO_TARGET_DIR="target/%(target_triple)" just rootdir=%(installroot) install

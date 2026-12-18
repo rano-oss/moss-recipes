@@ -5,19 +5,28 @@ boulder := env('BOULDER', 'boulder')
 boulder_args := env('BOULDER_ARGS', '')
 profile := env('BOULDER_PROFILE', 'local-x86_64')
 local_repo := env('LOCAL_REPO', env('HOME') / '.cache/local_repo/x86_64')
-recipes := "pinyinwl-data libchewing-data pinyinwl chewingwl cosmic-comp cosmic-applets cosmic-session"
-pkgs := "pinyinwl chewingwl cosmic-comp cosmic-applets cosmic-session"
+recipes := "pinyinwl-data libchewing-data pinyinwl chewingwl cosmic-comp cosmic-applets oo7 oo7-ssh-agent cosmic-session cosmic-desktop cosmic-settings cosmic-settings-daemon gvfs-smb cosmic-files cosmic-edit fprintd cosmic-osd cosmic-greeter xdg-desktop-portal-cosmic cosmic-ext-flux"
+pkgs := "pinyinwl chewingwl cosmic-comp cosmic-applets oo7 oo7-pam oo7-portal oo7-ssh-agent cosmic-session cosmic-desktop cosmic-settings cosmic-settings-daemon gvfs-smb cosmic-files cosmic-edit fprintd fprintd-pam cosmic-osd cosmic-greeter xdg-desktop-portal-cosmic cosmic-ext-flux"
 
-# Expand __RECIPE_DIR__ placeholders, then boulder-build one recipe
+# Expand __RECIPE_DIR__ / __SHA256__ placeholders, then boulder-build one recipe
 build name:
     #!/usr/bin/env bash
     set -euo pipefail
     dir="{{ justfile_directory() / name }}"
     cd "$dir"
+
+    if [[ "{{ name }}" == "cosmic-settings" || "{{ name }}" == "cosmic-settings-daemon" || "{{ name }}" == "gvfs-smb" || "{{ name }}" == "cosmic-files" || "{{ name }}" == "cosmic-edit" || "{{ name }}" == "fprintd" || "{{ name }}" == "cosmic-osd" || "{{ name }}" == "cosmic-greeter" || "{{ name }}" == "xdg-desktop-portal-cosmic" ]]; then
+      bash ./pack-dogfood.sh
+    fi
+
     recipe=stone.yaml
-    if grep -q '__RECIPE_DIR__' stone.yaml; then
+    if grep -qE '__RECIPE_DIR__|__SHA256__' stone.yaml; then
       recipe="$(mktemp ./stone.XXXXXX.yaml)"
       sed "s|__RECIPE_DIR__|${dir}|g" stone.yaml > "$recipe"
+      if grep -q '__SHA256__' "$recipe"; then
+        sha="$(awk '{print $1}' dogfood.sha256)"
+        sed -i "s|__SHA256__|${sha}|g" "$recipe"
+      fi
       trap 'rm -f "$recipe"' EXIT
     fi
     {{ boulder }} {{ boulder_args }} build -y -u -p {{ profile }} "$recipe"
@@ -44,9 +53,10 @@ package name: (build name) (publish name)
 all:
     #!/usr/bin/env bash
     set -euo pipefail
+    cd "{{ justfile_directory() }}"
     for name in {{ recipes }}; do
       echo "=== packaging $name ==="
-      just --justfile "{{ justfile }}" package "$name"
+      just package "$name"
     done
 
 # Reindex local repo only
@@ -66,5 +76,5 @@ reapply:
     set -euo pipefail
     sudo moss repo update
     sudo moss pkg add {{ pkgs }}
-    sudo moss sync -uy
-    moss pkg list -i | rg 'pinyinwl|chewingwl|cosmic-comp|cosmic-session|cosmic-applets|libchewing-data|pinyinwl-data'
+    sudo moss sync -u -y
+    moss pkg list -i | rg 'pinyinwl|chewingwl|cosmic-comp|cosmic-session|cosmic-desktop|cosmic-applets|cosmic-settings|cosmic-settings-daemon|libchewing-data|pinyinwl-data|gvfs-smb|cosmic-files|cosmic-edit|fprintd|cosmic-osd|cosmic-greeter|oo7|xdg-desktop-portal-cosmic|cosmic-ext-flux'

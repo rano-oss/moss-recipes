@@ -1,0 +1,11 @@
+[Unit]
+Description=SSH agent socket (oo7-ssh-agent)
+After=oo7-daemon.service
+
+[Socket]
+ListenStream=%t/oo7-ssh-agent.sock
+SocketMode=0600
+Service=oo7-ssh-agent.service
+
+[Install]
+WantedBy=sockets.target

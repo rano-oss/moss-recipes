@@ -1,0 +1,16 @@
+[Unit]
+Description=Fingerprint Authentication Daemon (Rust)
+Documentation=https://github.com/P4suta/fprintd
+After=polkit.service
+
+[Service]
+Type=dbus
+BusName=net.reactivated.Fprint
+ExecStart=/usr/libexec/fprintd-rs
+Environment=FPRINT_NATIVE_ONLY=1
+StateDirectory=fprint
+StateDirectoryMode=0700
+
+[Install]
+WantedBy=multi-user.target
+Alias=fprintd-rs.service

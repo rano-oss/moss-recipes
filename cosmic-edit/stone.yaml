@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2026 rano-oss
+# SPDX-License-Identifier: MPL-2.0
+#
+# Local override of cosmic-edit with native-vfs (via cosmic-files; no libgio/gvfs).
+# Priority-100 local repo keeps this build ahead of stream/unstable.
+
+name        : cosmic-edit
+version     : "1.11.0"
+release     : 1058
+homepage    : https://github.com/rano-oss/cosmic-edit
+upstreams   :
+    # Packed local cosmic-edit + cosmic-files + smb-rs (see pack-dogfood.sh).
+    # __RECIPE_DIR__ / __SHA256__ rewritten by just before boulder runs.
+    - "file://__RECIPE_DIR__/dogfood.tar.xz" : __SHA256__
+summary     : Cosmic Desktop Text Editor (native VFS dogfood)
+description : |
+    Cosmic Edit with cosmic-files native-vfs: file dialogs use smb-rs FUSE
+    mounts and udisks volumes. Does not link libgio or depend on gvfs.
+license     : GPL-3.0
+builddeps   :
+    - binary(just)
+    - binary(llvm-ar)
+    - pkgconfig(fuse3)
+    - pkgconfig(libudev)
+    - pkgconfig(xkbcommon)
+rundeps     :
+    - cosmic-icons
+    - binary(udisksctl)
+    - binary(fusermount3)
+    - binary(findmnt)
+networking  : true
+setup       : |
+    export AR="${AR:-llvm-ar}"
+    %cargo_fetch
+build       : |
+    export AR="${AR:-llvm-ar}"
+    %cargo_build
+install     : |
+    export AR="${AR:-llvm-ar}"
+    CARGO_TARGET_DIR="target/%(target_triple)" just rootdir=%(installroot) install

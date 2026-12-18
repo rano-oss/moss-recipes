@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: 2024 AerynOS Developers
+# SPDX-FileCopyrightText: 2026 rano-oss
+# SPDX-License-Identifier: MPL-2.0
+#
+# Local override: sync ThinkPad/platform micmute LED with PipeWire source mute,
+# and ship alsa-utils + alsactl init so UCM creates Mic ACP LED Capture Switch.
+
+name        : cosmic-settings-daemon
+version     : "1.12.0"
+release     : 1002
+homepage    : https://github.com/pop-os/cosmic-settings-daemon
+upstreams   :
+    # Packed local cosmic-settings-daemon tree (see pack-dogfood.sh).
+    # __RECIPE_DIR__ / __SHA256__ rewritten by just before boulder runs.
+    - "file://__RECIPE_DIR__/dogfood.tar.xz" : __SHA256__
+summary     : Cosmic Settings Daemon (mic mute LED sync)
+description : |
+    Cosmic Settings Daemon with PipeWire→ALSA micmute LED sync for ThinkPad
+    and similar hardware. Rundep on alsa-utils; ships alsa-init.service so
+    UCM FixedBootSequence creates Mic ACP LED Capture Switch at boot.
+license     : GPL-3.0
+builddeps   :
+    - binary(just)
+    - binary(llvm-ar)
+    - binary(mold)
+    - pkgconfig(libgeoclue-2.0)
+    - pkgconfig(libinput)
+    - pkgconfig(libpipewire-0.3)
+    - pkgconfig(libpulse)
+    - pkgconfig(libudev)
+    - pkgconfig(xkbcommon)
+rundeps     :
+    - binary(amixer)
+    - cosmic-sound-theme
+    - geoclue
+    - name(alsa-utils)
+    - power-profiles-daemon
+    - sysbinary(alsactl)
+networking  : true
+environment : |
+    export GEOCLUE_AGENT=$(realpath %(libdir)/geoclue/geoclue-2.0/demos/agent)
+    export AR="${AR:-llvm-ar}"
+setup       : |
+    export AR="${AR:-llvm-ar}"
+    %cargo_fetch
+build       : |
+    export AR="${AR:-llvm-ar}"
+    %cargo_build
+install     : |
+    export AR="${AR:-llvm-ar}"
+    CARGO_TARGET_DIR="target/%(target_triple)" just rootdir=%(installroot) install
+
+    # UCM FixedBootSequence (Mic ACP LED Capture Switch) needs alsactl init.
+    install -Dm644 %(pkgdir)/alsa-init.service \
+      %(installroot)%(libdir)/systemd/system/alsa-init.service
+    echo 'enable alsa-init.service' > 90-alsa-init.preset
+    install -Dm644 90-alsa-init.preset \
+      %(installroot)%(libdir)/systemd/system-preset/90-alsa-init.preset

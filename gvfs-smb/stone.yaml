@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 rano-oss
+# SPDX-License-Identifier: MPL-2.0
+#
+# Local override of gvfs-smb: pure-Rust SMB backend (smb-rs / gvfsd-smb-rs).
+# Same package name + high release so moss sync replaces stock Samba/libsmbclient
+# gvfs-smb. Cosmic Files keeps name(gvfs-smb); no cosmic-files fork needed.
+# Keep name(gvfs) / gvfs-clients — this is only the Exec= SMB helper.
+
+name        : gvfs-smb
+version     : "1.62.0"
+release     : 1001
+homepage    : https://github.com/rano-oss/smb-rs
+upstreams   :
+    # Packed local smb-rs tree (see pack-dogfood.sh).
+    # __RECIPE_DIR__ / __SHA256__ rewritten by just before boulder runs.
+    - "file://__RECIPE_DIR__/dogfood.tar.xz" : __SHA256__
+summary     : Windows fileshare support for gvfs (Rust smb-rs)
+description : |
+    Drop-in replacement for GNOME gvfs-smb. Provides gvfsd-smb /
+    gvfsd-smb-browse and smb*.mount specs that speak the org.gtk.vfs
+    protocol using pure Rust (smb2), with no libsmbclient.
+license     : MIT
+builddeps   :
+    - binary(cargo)
+rundeps     :
+    - name(gvfs)
+networking  : true
+setup       : |
+    %cargo_fetch
+build       : |
+    # Workspace default-members omit the daemon; product build has no fuse.
+    cargo build %(options_cargo_release) -p gvfsd-smb-rs
+install     : |
+    install -Dm755 %(cargo_target_dir)/gvfsd-smb-rs %(installroot)/usr/lib/gvfs/gvfsd-smb
+    ln -sfn gvfsd-smb %(installroot)/usr/lib/gvfs/gvfsd-smb-browse
+    install -Dm644 packaging/gvfs/smb.mount %(installroot)%(datadir)/gvfs/mounts/smb.mount
+    install -Dm644 packaging/gvfs/smb-browse.mount %(installroot)%(datadir)/gvfs/mounts/smb-browse.mount

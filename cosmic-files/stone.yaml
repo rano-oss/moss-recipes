@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 rano-oss
+# SPDX-License-Identifier: MPL-2.0
+#
+# Local override of cosmic-files with native-vfs (smb-rs + udisks; no libgio/gvfs).
+# Priority-100 local repo keeps this build ahead of stream/unstable.
+
+name        : cosmic-files
+version     : "1.11.0"
+release     : 1014
+homepage    : https://github.com/rano-oss/cosmic-files
+upstreams   :
+    # Packed local cosmic-files + smb-rs (see pack-dogfood.sh).
+    # __RECIPE_DIR__ / __SHA256__ rewritten by just before boulder runs.
+    - "file://__RECIPE_DIR__/dogfood.tar.xz" : __SHA256__
+summary     : Cosmic Desktop File Browser (native VFS dogfood)
+description : |
+    Cosmic Files with native-vfs: SMB/NFS/MTP via pure-Rust FUSE; SFTP via
+    sshfs; local volumes via udev + udisksctl. Does not link libgio or gvfs.
+license     : GPL-3.0
+builddeps   :
+    - binary(just)
+    - binary(llvm-ar)
+    - pkgconfig(fuse3)
+    - pkgconfig(libudev)
+    - pkgconfig(xkbcommon)
+rundeps     :
+    - cosmic-icons
+    - binary(udisksctl)
+    - binary(fusermount3)
+    - binary(findmnt)
+    - binary(sshfs)
+    # Files does not need gvfs; cosmic-edit dogfood stone also drops it (Layer 3).
+networking  : true
+setup       : |
+    export AR="${AR:-llvm-ar}"
+    %cargo_fetch
+build       : |
+    export AR="${AR:-llvm-ar}"
+    # Root package + applet workspace member (plain %cargo_build skips the applet).
+    cargo build %(options_cargo_release) -p cosmic-files -p cosmic-files-applet
+install     : |
+    export AR="${AR:-llvm-ar}"
+    CARGO_TARGET_DIR="target/%(target_triple)" just rootdir=%(installroot) install

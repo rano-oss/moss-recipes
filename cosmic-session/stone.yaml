@@ -5,7 +5,7 @@
 
 name        : cosmic-session
 version     : "1.11.0"
-release     : 1066
+release     : 1067
 homepage    : https://github.com/rano-oss/cosmic-session
 upstreams   :
     - git|https://github.com/rano-oss/cosmic-session.git :
@@ -14,6 +14,7 @@ summary     : Cosmic Session Management (IME dogfood)
 description : |
     Cosmic Session Management with native IME launch via
     wp_security_context (branch input-method-unstable-v3).
+    Secrets/SSH via oo7 + oo7-ssh-agent (no gnome-keyring).
 license     : GPL-3.0
 builddeps   :
     - binary(just)
@@ -36,15 +37,18 @@ rundeps     :
     - binary(cosmic-settings-daemon)
     - binary(cosmic-viewer)
     - binary(cosmic-workspaces)
-    - binary(gnome-keyring)
+    - binary(oo7-cli)
+    - binary(oo7-ssh-agent)
     - binary(switcherooctl)
     - binary(update-desktop-database)
     - binary(update-mime-database)
     - binary(upower)
-    - binary(xdg-user-dirs-gtk-update)
+    - binary(xdg-user-dirs-update)
     - accountsservice
     - font-noto
     - font-opensans
+    - name(oo7-pam)
+    - name(oo7-portal)
     - pciutils
     - wireplumber
     - xdg-desktop-portal-cosmic
@@ -57,3 +61,6 @@ install     : |
     CARGO_TARGET_DIR="target/%(target_triple)" just rootdir=%(installroot) install
 
     %install_file data/dconf/profile/cosmic %(installroot)%(datadir)/dconf/profile/cosmic
+
+    # Dogfood override: oo7 secrets + oo7-ssh-agent (local change not yet on git ref).
+    install -Dm755 %(pkgdir)/start-cosmic %(installroot)%(bindir)/start-cosmic

@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 rano-oss
+# SPDX-License-Identifier: MPL-2.0
+#
+# Local override of cosmic-settings with the native NetworkManager connection
+# editor (no nm-connection-editor). Priority-100 local repo keeps this build
+# ahead of stream/unstable.
+
+name        : cosmic-settings
+version     : "1.11.0"
+release     : 1004
+homepage    : https://github.com/pop-os/cosmic-settings
+upstreams   :
+    # Packed local cosmic-settings + nmrs working trees (see pack-dogfood.sh).
+    # __RECIPE_DIR__ / __SHA256__ rewritten by just before boulder runs.
+    - "file://__RECIPE_DIR__/dogfood.tar.xz" : __SHA256__
+summary     : Cosmic Desktop Settings (NM editor + fingerprint enroll)
+description : |
+    Cosmic Desktop Settings with the built-in NetworkManager connection
+    editor and fingerprint enrollment under Users → Password (Fingerprints
+    subpage + enroll art). 1004: Network hub stays Wi-Fi/Wired/VPN with an
+    Advanced page for Mobile Broadband, Bluetooth Network, and Virtual Networks.
+license     : GPL-3.0
+builddeps   :
+    - binary(just)
+    - pkgconfig(dav1d)
+    - pkgconfig(libinput)
+    - pkgconfig(libpipewire-0.3)
+    - pkgconfig(libudev)
+    - pkgconfig(xkbcommon)
+rundeps     :
+    - binary(pipewire-pulse)
+    - cosmic-icons
+networking  : true
+setup       : |
+    %cargo_fetch
+build       : |
+    %cargo_build
+install     : |
+    CARGO_TARGET_DIR="target/%(target_triple)" just rootdir=%(installroot) install

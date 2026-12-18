@@ -1,0 +1,112 @@
+# SPDX-FileCopyrightText: 2026 rano-oss
+# SPDX-License-Identifier: MPL-2.0
+#
+# Local override of fprintd: Rust fprintd-rs daemon + CLI + PAM, speaking the
+# same net.reactivated.Fprint contract. Priority-100 local repo keeps this
+# ahead of stream/unstable so moss sync will not restore the C daemon.
+
+name        : fprintd
+version     : "0.1.0"
+release     : 1012
+homepage    : https://github.com/P4suta/fprintd
+upstreams   :
+    # Packed local fprintd-rs tree (see pack-dogfood.sh).
+    # __RECIPE_DIR__ / __SHA256__ rewritten by just before boulder runs.
+    - "file://__RECIPE_DIR__/dogfood.tar.xz" : __SHA256__
+summary     : Fingerprint auth daemon (Rust fprintd-rs)
+description : |
+    Drop-in replacement for fprintd. Serves net.reactivated.Fprint via
+    fprintd-rs, with stock-compatible CLI helpers and pam_fprintd.
+    Includes cosmic-greeter ticket helper for parallel password+fingerprint.
+    This local build is native-only Synaptics 06cb:0123 BMKT (no libfprint).
+    1012: pam_fprintd keeps password open in parallel (typed chars = hidden
+    password → pam_unix try_first_pass); honours CosmicFprint login_enabled.
+    1011: PAM snippets under /usr/share/doc only (no vendordir clash).
+license     :
+    - MIT
+    - Apache-2.0
+builddeps   :
+    - binary(cargo)
+    - binary(llvm-ar)
+    - binary(clang)
+    - pkgconfig(pam)
+    - clang-devel
+rundeps     :
+    - name(polkit)
+networking  : true
+setup       : |
+    export AR="${AR:-llvm-ar}"
+    export LIBCLANG_PATH="${LIBCLANG_PATH:-%(libdir)}"
+    %cargo_fetch
+build       : |
+    export AR="${AR:-llvm-ar}"
+    export LIBCLANG_PATH="${LIBCLANG_PATH:-%(libdir)}"
+    # --no-default-features: drop the `shim` Cargo feature so we do not link libfprint.
+    cargo build %(options_cargo_release) --no-default-features -p fprintd -p pam-fprintd -p fprintd-tools
+install     : |
+    export AR="${AR:-llvm-ar}"
+    td="%(cargo_target_dir)"
+
+    # Daemon
+    install -Dm755 "$td/fprintd" %(installroot)/usr/libexec/fprintd-rs
+
+    # Stock-compatible CLIs (replace C fprintd-* helpers)
+    install -Dm755 "$td/fprintd-list" %(installroot)%(bindir)/fprintd-list
+    install -Dm755 "$td/fprintd-enroll" %(installroot)%(bindir)/fprintd-enroll
+    install -Dm755 "$td/fprintd-verify" %(installroot)%(bindir)/fprintd-verify
+    install -Dm755 "$td/fprintd-delete" %(installroot)%(bindir)/fprintd-delete
+
+    # PAM module (subpackage paths)
+    install -Dm755 "$td/libpam_fprintd.so" %(installroot)%(libdir)/security/pam_fprintd.so
+
+    # systemd + D-Bus (stock unit name, Rust binary)
+    install -Dm644 _packaging/fprintd.service \
+      %(installroot)%(libdir)/systemd/system/fprintd.service
+    install -Dm644 contrib/dbus/net.reactivated.Fprint.conf \
+      %(installroot)%(datadir)/dbus-1/system.d/net.reactivated.Fprint.conf
+    install -Dm644 _packaging/net.reactivated.Fprint.service \
+      %(installroot)%(datadir)/dbus-1/system-services/net.reactivated.Fprint.service
+
+    # PolicyKit
+    install -Dm644 contrib/polkit/net.reactivated.fprint.device.policy \
+      %(installroot)%(datadir)/polkit-1/actions/net.reactivated.fprint.device.policy
+    install -Dm644 contrib/polkit/50-fprint-enroll-active.rules \
+      %(installroot)%(datadir)/polkit-1/rules.d/50-fprint-enroll-active.rules
+    install -Dm644 contrib/polkit/50-fprint-greeter.rules \
+      %(installroot)%(datadir)/polkit-1/rules.d/50-fprint-greeter.rules
+
+    # Runtime dirs + greeter ticket helper (PAM parallel auth)
+    %tmpfiles "d /var/lib/fprint 0700 root root -"
+    install -Dm644 contrib/tmpfiles/cosmic-fprint.conf \
+      %(installroot)%(libdir)/tmpfiles.d/cosmic-fprint.conf
+    install -Dm755 contrib/pam.d/cosmic-fprint-ticket-check \
+      %(installroot)/usr/libexec/cosmic-fprint-ticket-check
+
+    # PAM snippets as docs only — do NOT install to %(vendordir)/pam.d/{sudo,
+    # sudo-i,polkit-1}: those paths are owned by sudo-rs and polkit (moss
+    # duplicate-entry). Aeryn strips /etc from stones; admins copy to /etc/pam.d.
+    install -Dm644 contrib/pam.d/sudo \
+      %(installroot)%(datadir)/doc/fprintd/pam.d/sudo
+    install -Dm644 contrib/pam.d/sudo-i \
+      %(installroot)%(datadir)/doc/fprintd/pam.d/sudo-i
+    install -Dm644 contrib/pam.d/polkit-1 \
+      %(installroot)%(datadir)/doc/fprintd/pam.d/polkit-1
+
+    # Keep BMKT awake across idle (packaged path; /etc override still wins)
+    install -Dm644 contrib/udev/60-fprintd-synaptics-0123.rules \
+      %(installroot)%(libdir)/udev/rules.d/60-fprintd-synaptics-0123.rules
+
+packages     :
+    - "%(name)-pam":
+        summary: PAM module for fingerprint authentication (Rust)
+        description: |
+            pam_fprintd compatible module talking to net.reactivated.Fprint
+            (fprintd-rs). Example sudo/polkit PAM snippets under
+            /usr/share/doc/fprintd/pam.d/ (copy into /etc/pam.d; vendordir
+            paths are owned by sudo-rs/polkit).
+        rundeps:
+            - "%(name)"
+        paths:
+            - /usr/lib/security/pam_fprintd.so
+            - /usr/lib64/security/pam_fprintd.so
+            - /usr/share/doc/fprintd/pam.d/

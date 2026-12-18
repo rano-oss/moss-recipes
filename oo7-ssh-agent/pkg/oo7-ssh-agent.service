@@ -1,0 +1,14 @@
+[Unit]
+Description=SSH agent backed by oo7 Secret Service
+Requires=oo7-ssh-agent.socket
+After=oo7-daemon.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/oo7-ssh-agent --socket %t/oo7-ssh-agent.sock
+Restart=on-failure
+# Socket activation inherits LISTEN_FDS; binary also supports --socket.
+
+[Install]
+Also=oo7-ssh-agent.socket
+WantedBy=default.target

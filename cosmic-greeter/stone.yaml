@@ -1,0 +1,62 @@
+# SPDX-FileCopyrightText: 2026 rano-oss
+# SPDX-License-Identifier: MPL-2.0
+#
+# Local override of cosmic-greeter with parallel password + fingerprint unlock.
+# Priority-100 local repo keeps this ahead of stream/unstable.
+
+name        : cosmic-greeter
+version     : "1.12.0"
+release     : 1006
+homepage    : https://github.com/pop-os/cosmic-greeter
+upstreams   :
+    # Packed local cosmic-greeter tree (see pack-dogfood.sh).
+    # __RECIPE_DIR__ / __SHA256__ rewritten by just before boulder runs.
+    - "file://__RECIPE_DIR__/dogfood.tar.xz" : __SHA256__
+summary     : Cosmic Desktop Greeter (fingerprint dual-auth)
+description : |
+    Cosmic greeter/locker with parallel fingerprint verify via
+    net.reactivated.Fprint. PAM admits a short-lived ticket from
+    cosmic-fprint-ticket-check (provided by the local fprintd package).
+    Login keyring unlock uses pam_oo7 (not gnome-keyring).
+license     : GPL-3.0
+builddeps   :
+    - binary(just)
+    - binary(llvm-ar)
+    - binary(clang)
+    - pkgconfig(dav1d)
+    - pkgconfig(libinput)
+    - pkgconfig(libudev)
+    - pkgconfig(pam)
+    - pkgconfig(wayland-client)
+    - pkgconfig(xkbcommon)
+    - clang-devel
+rundeps     :
+    - binary(greetd)
+    - name(cosmic-wallpapers)
+    - name(linux-pam)
+    - name(fprintd)
+    - name(oo7-pam)
+networking  : true
+setup       : |
+    # shellcheck disable=SC1091
+    . ./_vergen.env
+    export AR="${AR:-llvm-ar}"
+    export LIBCLANG_PATH="${LIBCLANG_PATH:-%(libdir)}"
+    %cargo_fetch
+build       : |
+    # shellcheck disable=SC1091
+    . ./_vergen.env
+    export AR="${AR:-llvm-ar}"
+    export LIBCLANG_PATH="${LIBCLANG_PATH:-%(libdir)}"
+    # Workspace: greeter binary + daemon (matches upstream just build-release).
+    cargo build %(options_cargo_release) --all
+install     : |
+    # shellcheck disable=SC1091
+    . ./_vergen.env
+    export AR="${AR:-llvm-ar}"
+    CARGO_TARGET_DIR="target/%(target_triple)" just rootdir=%(installroot) install
+
+    # Aeryn ships PAM under %(vendordir)/pam.d (= /usr/share/defaults/pam.d);
+    # /etc/pam.d is local override only and is stripped from stones.
+    install -Dm644 _fprint_pam/cosmic-greeter \
+      %(installroot)%(vendordir)/pam.d/cosmic-greeter

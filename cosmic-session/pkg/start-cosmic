@@ -1,0 +1,98 @@
+#!/bin/sh
+
+set -e
+
+# From: https://people.debian.org/~mpitt/systemd.conf-2016-graphical-session.pdf
+
+if command -v systemctl >/dev/null; then
+    # robustness: if the previous graphical session left some failed units,
+    # reset them so that they don't break this startup
+    for unit in $(systemctl --user --no-legend --state=failed --plain list-units | cut -f1 -d' '); do
+        partof="$(systemctl --user show -p PartOf --value "$unit")"
+        for target in cosmic-session.target graphical-session.target; do
+            if [ "$partof" = "$target" ]; then
+                systemctl --user reset-failed "$unit"
+                break
+            fi
+        done
+    done
+fi
+
+# use the user's preferred shell to acquire environment variables
+# see: https://github.com/pop-os/cosmic-session/issues/23
+if [ -n "${SHELL}" ]; then
+    # --in-login-shell: our flag to indicate that we don't need to recurse any further
+    if [ "${1}" != "--in-login-shell" ]; then
+        # `-l`: start $SHELL as a login shell so it sources the user's profile.
+        exec "${SHELL}" -l -c "${0} --in-login-shell"
+    fi
+fi
+
+export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:=COSMIC}"
+export XDG_SESSION_DESKTOP="${XDG_SESSION_DESKTOP:=COSMIC}"
+export XDG_SESSION_TYPE="${XDG_SESSION_TYPE:=wayland}"
+export _JAVA_AWT_WM_NONREPARENTING=1
+export GDK_BACKEND=wayland,x11
+export MOZ_ENABLE_WAYLAND=1
+export QT_QPA_PLATFORM="wayland;xcb"
+export QT_AUTO_SCREEN_SCALE_FACTOR=1
+export QT_ENABLE_HIGHDPI_SCALING=1
+export DCONF_PROFILE=cosmic
+
+# Set the QT platform theme to CuteCosmic. Fallback to qt6ct if CuteCosmic is not installed.
+if [ -z "$QT_QPA_PLATFORMTHEME" ]; then
+    export QT_QPA_PLATFORMTHEME=cosmic
+    for QT_PLUGIN_PATH in /usr/lib*/qt6/plugins /usr/lib/*/qt6/plugins; do
+        if [ -f "${QT_PLUGIN_PATH}/platformthemes/libcutecosmictheme.so" ]; then
+            # CuteCosmic found, no need for a fallback.
+            export QT_QPA_PLATFORMTHEME=cosmic
+            break
+        elif [ -f "${QT_PLUGIN_PATH}/platformthemes/libqt6ct.so" ] || [ -f "${QT_PLUGIN_PATH}/platformthemes/libqt5ct.so" ]; then
+            # Fallback to qt6ct, but keep looking for CuteCosmic.
+            # Note that "qt5ct" is compatible with both qt5ct and qt6ct.
+            export QT_QPA_PLATFORMTHEME=qt5ct
+        fi
+    done
+fi
+
+# Secrets: oo7 owns org.freedesktop.secrets via D-Bus activation / pam_oo7.
+# SSH: prefer a user-configured agent, else oo7-ssh-agent socket.
+if [ -z "$SSH_AUTH_SOCK" ] && command -v oo7-ssh-agent >/dev/null 2>&1; then
+    export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR}/oo7-ssh-agent.sock"
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl --user start oo7-ssh-agent.socket >/dev/null 2>&1 || true
+    fi
+fi
+
+if command -v systemctl >/dev/null; then
+    # Import some variables that we explicitly want to have available
+    # in the user session.
+    systemctl --user import-environment XDG_SESSION_TYPE XDG_CURRENT_DESKTOP DCONF_PROFILE SSH_AUTH_SOCK
+
+    # For environment variables already imported into the user's
+    # session, if the value imported differs from the value in this
+    # environment, update it.
+    systemctl --user show-environment | while IFS= read -r env_var; do
+        env_var_name="${env_var%%=*}"
+        env_var_value="$(printenv "${env_var_name}" || true)"
+
+        # Skip current iteration if the environment variable's value
+        # in the current envionment is unset.
+        if [ -z "${env_var_value}" ]; then
+            continue
+        fi
+
+        # Skip updating variables where systemd already holds this exact value.
+        if [ "${env_var}" = "${env_var_name}=${env_var_value}" ]; then
+            continue
+        fi
+        systemctl --user import-environment "${env_var_name}" || true
+    done
+fi
+
+# Run cosmic-session
+if [ -z "${DBUS_SESSION_BUS_ADDRESS}" ]; then
+    exec /usr/bin/dbus-run-session -- /usr/bin/cosmic-session
+else
+    exec /usr/bin/cosmic-session
+fi

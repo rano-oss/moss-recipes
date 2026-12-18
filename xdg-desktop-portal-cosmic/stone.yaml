@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2024 AerynOS Developers
+# SPDX-FileCopyrightText: 2026 rano-oss
+# SPDX-License-Identifier: MPL-2.0
+#
+# Local override: cosmic-files features = ["wayland"] only (no gvfs), so the
+# portal does not link libgio or require name(gvfs). File chooser is local-path;
+# Cosmic Files handles network mounts via native-vfs.
+
+name        : xdg-desktop-portal-cosmic
+version     : "1.12.0"
+release     : 1056
+homepage    : https://github.com/pop-os/xdg-desktop-portal-cosmic
+upstreams   :
+    # Packed local portal tree (see pack-dogfood.sh).
+    # __RECIPE_DIR__ / __SHA256__ rewritten by just before boulder runs.
+    - "file://__RECIPE_DIR__/dogfood.tar.xz" : __SHA256__
+summary     : Cosmic Desktop - XDG Portal Support (no gvfs)
+description : |
+    Cosmic xdg-desktop-portal backend without the gvfs/libgio file-chooser
+    mounter. Network mounts stay in Cosmic Files (native-vfs).
+license     : GPL-3.0
+builddeps   :
+    - binary(just)
+    - binary(llvm-ar)
+    - pkgconfig(gbm)
+    - pkgconfig(libpipewire-0.3)
+    - pkgconfig(xkbcommon)
+rundeps     :
+    - binary(pipewire)
+    - xdg-desktop-portal
+networking  : true
+setup       : |
+    export AR="${AR:-llvm-ar}"
+    %cargo_fetch
+build       : |
+    export AR="${AR:-llvm-ar}"
+    %cargo_build
+install     : |
+    export AR="${AR:-llvm-ar}"
+    CARGO_TARGET_DIR="target/%(target_triple)" just rootdir=%(installroot) install

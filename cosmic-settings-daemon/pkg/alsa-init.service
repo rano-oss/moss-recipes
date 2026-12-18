@@ -1,0 +1,14 @@
+[Unit]
+Description=Initialize ALSA cards (UCM FixedBootSequence for mic LED)
+DefaultDependencies=no
+After=systemd-modules-load.service
+Before=multi-user.target sound.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+SuccessExitStatus=0 99
+ExecStart=/usr/sbin/alsactl init
+
+[Install]
+WantedBy=multi-user.target

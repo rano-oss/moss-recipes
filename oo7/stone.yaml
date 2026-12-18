@@ -1,0 +1,138 @@
+# SPDX-FileCopyrightText: 2026 rano-oss
+# SPDX-License-Identifier: MPL-2.0
+#
+# Local oo7 Secret Service stack (daemon + PAM + portal + CLI).
+# Replaces gnome-keyring for org.freedesktop.secrets. Aeryn upstream is
+# deferred (#2860); priority-100 local repo keeps this available for dogfood.
+
+name        : oo7
+version     : "0.7.3"
+release     : 1001
+homepage    : https://github.com/linux-credentials/oo7
+upstreams   :
+    - https://github.com/linux-credentials/oo7/archive/refs/tags/0.7.3.tar.gz : d9b17f6e6d9b546d63c8df8d2179be9e69bcc87f0aba055556c9269944883403
+summary     : Freedesktop Secret Service (Rust oo7)
+description : |
+    oo7-daemon implements org.freedesktop.secrets. Includes oo7-cli,
+    pam_oo7 for login unlock, and oo7-portal for sandboxed apps.
+    Drop-in replacement for gnome-keyring's secrets component.
+license     : MIT
+networking  : true
+builddeps   :
+    - binary(cargo)
+    - binary(llvm-ar)
+    - binary(clang)
+    - pkgconfig(pam)
+    - pkgconfig(libsystemd)
+    - gettext
+    - clang-devel
+rundeps     :
+    - name(dbus)
+    - name(libsecret)
+setup       : |
+    export AR="${AR:-llvm-ar}"
+    export LIBCLANG_PATH="${LIBCLANG_PATH:-%(libdir)}"
+    %cargo_fetch
+build       : |
+    export AR="${AR:-llvm-ar}"
+    export LIBCLANG_PATH="${LIBCLANG_PATH:-%(libdir)}"
+    # Bake the login helper path into pam_oo7 (meson does the same).
+    export OO7_DAEMON_LOGIN_PATH="/usr/libexec/oo7-daemon-login"
+    cargo build %(options_cargo_release) \
+      -p oo7-daemon -p oo7-portal -p oo7-cli -p oo7-pam
+install     : |
+    td="%(cargo_target_dir)"
+
+    install -Dm755 "$td/oo7-daemon" %(installroot)/usr/libexec/oo7-daemon
+    install -Dm755 "$td/oo7-daemon-login" %(installroot)/usr/libexec/oo7-daemon-login
+    install -Dm755 "$td/oo7-portal" %(installroot)/usr/libexec/oo7-portal
+    install -Dm755 "$td/oo7-cli" %(installroot)%(bindir)/oo7-cli
+    install -Dm755 "$td/libpam_oo7.so" %(installroot)%(libdir)/security/pam_oo7.so
+
+    # Generate units from upstream .in templates (pkgdir files are not copied into mason).
+    sed -e 's|@dbus_known_name@|org.freedesktop.secrets|g' \
+        -e 's|@libexecdir@|/usr/libexec|g' \
+        -e 's|@binary@|oo7-daemon|g' \
+        server/data/oo7-daemon.service.in \
+      > oo7-daemon.service
+    install -Dm644 oo7-daemon.service \
+      %(installroot)%(libdir)/systemd/user/oo7-daemon.service
+    ln -s oo7-daemon.service \
+      %(installroot)%(libdir)/systemd/user/dbus-org.freedesktop.secrets.service
+
+    # Session-bus activation (systemd Type=dbus alone is not enough here).
+    {
+      echo '[D-BUS Service]'
+      echo 'Name=org.freedesktop.secrets'
+      echo 'Exec=/usr/bin/false'
+      echo 'SystemdService=oo7-daemon.service'
+    } > org.freedesktop.secrets.service
+    install -Dm644 org.freedesktop.secrets.service \
+      %(installroot)%(datadir)/dbus-1/services/org.freedesktop.secrets.service
+
+    # Enable on user login so pam_oo7's login helper can hand off within 120s.
+    {
+      echo 'enable oo7-daemon.service'
+      echo 'enable oo7-portal.service'
+    } > 90-oo7.preset
+    install -Dm644 90-oo7.preset \
+      %(installroot)%(libdir)/systemd/user-preset/90-oo7.preset
+
+    sed -e 's|@dbus_name@|org.freedesktop.impl.portal.desktop.oo7|g' \
+        -e 's|@libexecdir@|/usr/libexec|g' \
+        -e 's|@bin_name@|oo7-portal|g' \
+        portal/data/oo7-portal.service.in \
+      > oo7-portal.service
+    install -Dm644 oo7-portal.service \
+      %(installroot)%(libdir)/systemd/user/oo7-portal.service
+    ln -s oo7-portal.service \
+      %(installroot)%(libdir)/systemd/user/dbus-org.freedesktop.impl.portal.desktop.oo7.service
+
+    sed -e 's|@dbus_name@|org.freedesktop.impl.portal.desktop.oo7|g' \
+        portal/data/org.freedesktop.impl.portal.desktop.oo7.service.in \
+      > org.freedesktop.impl.portal.desktop.oo7.service
+    install -Dm644 org.freedesktop.impl.portal.desktop.oo7.service \
+      %(installroot)%(datadir)/dbus-1/services/org.freedesktop.impl.portal.desktop.oo7.service
+
+    sed -e 's|@dbus_name@|org.freedesktop.impl.portal.desktop.oo7|g' \
+        -e 's|UseIn=gnome|UseIn=COSMIC;gnome|g' \
+        portal/data/oo7-portal.portal.in \
+      > oo7-portal.portal
+    install -Dm644 oo7-portal.portal \
+      %(installroot)%(datadir)/xdg-desktop-portal/portals/oo7-portal.portal
+
+    sed -e 's|@libexecdir@|/usr/libexec|g' \
+        -e 's|@bin_name@|oo7-portal|g' \
+        portal/data/oo7-portal.desktop.in \
+      > oo7-portal.desktop
+    install -Dm644 oo7-portal.desktop \
+      %(installroot)%(datadir)/applications/oo7-portal.desktop
+
+packages     :
+    - "%(name)-pam":
+        summary: PAM module for oo7 login keyring unlock
+        description: |
+            pam_oo7 captures the login password and unlocks the oo7
+            session keyring. Use optional auth/session/password lines.
+        rundeps:
+            - "%(name)"
+        paths:
+            - /usr/lib/security/pam_oo7.so
+            - /usr/lib64/security/pam_oo7.so
+    - "%(name)-portal":
+        summary: XDG Desktop Portal Secret backend (oo7)
+        description: |
+            org.freedesktop.impl.portal.Secret implementation for
+            sandboxed apps. UseIn includes COSMIC.
+        rundeps:
+            - "%(name)"
+            - name(xdg-desktop-portal)
+        paths:
+            - /usr/libexec/oo7-portal
+            - /usr/lib/systemd/user/oo7-portal.service
+            - /usr/lib/systemd/user/dbus-org.freedesktop.impl.portal.desktop.oo7.service
+            - /usr/lib64/systemd/user/oo7-portal.service
+            - /usr/lib64/systemd/user/dbus-org.freedesktop.impl.portal.desktop.oo7.service
+            - /usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.oo7.service
+            - /usr/share/xdg-desktop-portal/portals/oo7-portal.portal
+            - /usr/share/applications/oo7-portal.desktop

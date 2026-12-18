@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: 2026 rano-oss
+# SPDX-License-Identifier: MPL-2.0
+#
+# Third-party live wallpaper daemon + COSMIC panel applet (Flux).
+# Priority-100 local repo; release 1000+ stays ahead of any future stream package.
+
+name        : cosmic-ext-flux
+version     : "3.1.1"
+release     : 1000
+homepage    : https://github.com/franz-net/cosmic-ext-flux
+upstreams   :
+    - git|https://github.com/franz-net/cosmic-ext-flux.git :
+        ref: bfe48f4324cd8465c3c8cf9d46780fcdf598c692
+summary     : Live video wallpapers for COSMIC (Flux)
+description : |
+    Flux renders GIF and video (MP4/WebM/MKV) as live wallpapers on COSMIC.
+    Ships cosmic-ext-flux-daemon (GStreamer + layer-shell) and the
+    cosmic-ext-applet-flux panel applet. Not affiliated with System76.
+license     : GPL-3.0-only
+networking  : true
+builddeps   :
+    - pkgconfig(dbus-1)
+    - pkgconfig(gstreamer-1.0)
+    - pkgconfig(gstreamer-app-1.0)
+    - pkgconfig(wayland-client)
+    - pkgconfig(xkbcommon)
+rundeps     :
+    - gstreamer-plugin-libav
+    - gstreamer-plugins-bad
+    - gstreamer-plugins-base
+    - gstreamer-plugins-good
+setup       : |
+    %cargo_fetch
+build       : |
+    cargo build %(options_cargo_release) \
+      -p cosmic-ext-flux-daemon -p cosmic-ext-applet-flux
+install     : |
+    td="%(cargo_target_dir)"
+
+    install -Dm755 "$td/cosmic-ext-flux-daemon" \
+      %(installroot)%(bindir)/cosmic-ext-flux-daemon
+    install -Dm755 "$td/cosmic-ext-applet-flux" \
+      %(installroot)%(bindir)/cosmic-ext-applet-flux
+
+    install -Dm644 applet/resources/app.desktop \
+      %(installroot)%(datadir)/applications/io.github.franz_net.CosmicExtAppletFlux.desktop
+    install -Dm644 applet/resources/icon.svg \
+      %(installroot)%(datadir)/icons/hicolor/scalable/apps/io.github.franz_net.CosmicExtAppletFlux.svg
+    install -Dm644 applet/resources/icon-stopped.svg \
+      %(installroot)%(datadir)/icons/hicolor/scalable/apps/io.github.franz_net.CosmicExtAppletFlux-stopped.svg
+
+    install -Dm644 data/cosmic-ext-flux-daemon.service \
+      %(installroot)%(libdir)/systemd/user/cosmic-ext-flux-daemon.service
+
+    # Enable for new user sessions (same intent as debian postinst --global enable).
+    echo 'enable cosmic-ext-flux-daemon.service' > 90-cosmic-ext-flux.preset
+    install -Dm644 90-cosmic-ext-flux.preset \
+      %(installroot)%(libdir)/systemd/user-preset/90-cosmic-ext-flux.preset
