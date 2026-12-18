@@ -1,0 +1,31 @@
+# Install as /usr/lib/systemd/system/fprintd-rs.service
+# systemctl enable fprintd-rs  # Alias=fprintd.service shadows stock fprintd
+[Unit]
+Description=Fingerprint Authentication Daemon (Rust)
+Documentation=https://github.com/P4suta/fprintd
+After=polkit.service
+
+[Service]
+Type=dbus
+BusName=net.reactivated.Fprint
+ExecStart=/usr/libexec/fprintd-rs
+StateDirectory=fprint
+StateDirectoryMode=0700
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=yes
+RestrictRealtime=true
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+MemoryDenyWriteExecute=true
+SystemCallFilter=@system-service
+DeviceAllow=char-usb_device rw
+DeviceAllow=char-hidraw rw
+ReadWritePaths=/sys/devices
+
+[Install]
+Alias=fprintd.service

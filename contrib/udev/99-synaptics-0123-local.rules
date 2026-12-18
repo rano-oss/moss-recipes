@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 fprintd (pure-Rust) contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+#
+# /etc override for Synaptics 06cb:0123 (hand-install via install-synaptics-udev.sh).
+# Packaged copy: contrib/udev/60-fprintd-synaptics-0123.rules → /usr/lib*/udev/rules.d/
+#
+# - Disable USB autosuspend (Claim/Open otherwise hits disconnect → USB-reset,
+#   ~3s greeter "Preparing…").
+# - Tag for seat access so a bring-up shell can claim the device without root
+#   once fprintd has released it.
+
+ACTION=="add|bind|change", SUBSYSTEM=="usb", ATTR{idVendor}=="06cb", ATTR{idProduct}=="0123", \
+  TEST=="power/control", ATTR{power/control}="on", \
+  RUN+="/bin/sh -c 'echo on > /sys$env{DEVPATH}/power/control'", \
+  TAG+="uaccess"

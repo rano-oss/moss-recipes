@@ -1,0 +1,13 @@
+// Allow the active local user to enroll/delete fingerprints without a polkit
+// password prompt. Needed when no polkit authentication agent is attached to
+// the session (common on COSMIC until an agent is wired). Verify stays as in
+// the upstream .policy (allow_active=yes).
+polkit.addRule(function (action, subject) {
+    if (
+        action.id == "net.reactivated.fprint.device.enroll" &&
+        subject.local &&
+        subject.active
+    ) {
+        return polkit.Result.YES;
+    }
+});

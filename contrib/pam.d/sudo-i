@@ -1,0 +1,6 @@
+#%PAM-1.0
+# Fingerprint first for sudo -i; fall through to system-auth password.
+auth       sufficient   pam_fprintd.so max-tries=3 timeout=10
+auth       include      system-auth
+account    include      system-auth
+session    include      system-auth

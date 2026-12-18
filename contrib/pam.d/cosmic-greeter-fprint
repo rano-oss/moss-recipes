@@ -1,0 +1,11 @@
+#%PAM-1.0
+# Fingerprint ticket-only service for cosmic-greeter.
+# Used by the greeter's fingerprint PAM path so a missing/expired ticket
+# fails fast without entering the password conversation stack.
+auth    requisite       pam_nologin.so
+auth    required        pam_succeed_if.so user != root quiet_success
+auth    sufficient      pam_exec.so quiet /usr/libexec/cosmic-fprint-ticket-check
+auth    required        pam_deny.so
+
+# The greeter still runs acct_mgmt() after authenticate().
+account required        pam_permit.so

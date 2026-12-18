@@ -1,0 +1,39 @@
+[package]
+name = "fprint-integration"
+description = "The only crate that knows every backend: CompositeBackend / CompositeDevice routing native Rust and the libfprint shim under one fprint-core Backend."
+version.workspace = true
+edition.workspace = true
+# Inherited from the shim, not chosen: with the `shim` feature this crate pulls in
+# fprint-backend-libfprint and therefore the `edition = "2024"` FFI stack, which needs 1.85.
+rust-version = "1.85"
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+# Internal: composition glue. Unpublished like the native backend. Native-only daemon
+# builds skip this crate and talk to SynapticsBackend directly.
+publish = false
+
+[dependencies]
+fprint-core = { workspace = true }
+fprint-backend-native = { workspace = true }
+
+# Shim (+ Synaptics coexistence) is Linux-only and optional.
+[target.'cfg(target_os = "linux")'.dependencies]
+fprint-backend-libfprint = { workspace = true, optional = true }
+
+[features]
+# Empty by default so a daemon built with `--no-default-features` does not pull libfprint
+# through this crate. Enable via `fprintd`'s `shim` feature (`fprint-integration/shim`).
+default = []
+# Libfprint FFI + native Synaptics BMKT coexistence (`with_shim_prefer_synaptics`).
+shim = ["dep:fprint-backend-libfprint", "fprint-backend-native/usb"]
+# Alias kept for CI / docs matrices; same as enabling usb on the native backend.
+usb = ["fprint-backend-native/usb"]
+
+[dev-dependencies]
+# The executor the composite tests drive futures with. Version-less so `cargo publish` strips it;
+# `cargo xtask lint` refuses the testkit anywhere but a dev table.
+fprint-testkit = { workspace = true }
+
+[lints]
+workspace = true

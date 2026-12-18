@@ -1,0 +1,8 @@
+#%PAM-1.0
+# Graphical admin (polkit): cosmic-osd verifies over D-Bus and writes a ticket;
+# pam_exec admits it. No pam_fprintd here — OSD owns the device Claim.
+auth       sufficient   pam_exec.so quiet /usr/libexec/cosmic-fprint-ticket-check
+auth       include      system-auth
+account    include      system-auth
+password   include      system-auth
+session    include      system-auth

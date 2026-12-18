@@ -1,0 +1,44 @@
+#!/bin/sh
+# Sufficient PAM helper: admit auth if a fresh fingerprint ticket exists.
+# Tickets are written by cosmic-greeter after a successful D-Bus verify.
+# On success, clear pam_faillock — the lock-screen path cancels an in-flight
+# password prompt (CONV_ERR) before retrying with the ticket, and that cancel
+# must not leave the account locked.
+set -eu
+
+PAM_USER="${PAM_USER:?}"
+NOW="$(date +%s)"
+MAX_AGE=45
+
+check_ticket() {
+    ticket="$1"
+    [ -f "$ticket" ] || return 1
+    ts="$(head -n1 "$ticket" 2>/dev/null || echo 0)"
+    case "$ts" in
+        ''|*[!0-9]*) return 1 ;;
+    esac
+    age=$((NOW - ts))
+    if [ "$age" -lt 0 ] || [ "$age" -gt "$MAX_AGE" ]; then
+        rm -f "$ticket" 2>/dev/null || true
+        return 1
+    fi
+    rm -f "$ticket"
+    return 0
+}
+
+admit() {
+    # Best-effort; ignore if faillock is unavailable.
+    faillock --user "$PAM_USER" --reset 2>/dev/null || true
+    exit 0
+}
+
+if check_ticket "/run/cosmic-fprint/ok:${PAM_USER}"; then
+    admit
+fi
+
+PAM_UID="$(getent passwd "$PAM_USER" | cut -d: -f3 || true)"
+if [ -n "${PAM_UID:-}" ] && check_ticket "/run/user/${PAM_UID}/cosmic-fprint/ok"; then
+    admit
+fi
+
+exit 1

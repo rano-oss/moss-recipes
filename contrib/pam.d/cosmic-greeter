@@ -1,0 +1,20 @@
+#%PAM-1.0
+# Password field opens immediately; fingerprint is verified in parallel by
+# cosmic-greeter over D-Bus. A successful swipe writes a short-lived ticket
+# that pam_exec admits here without a second scan.
+auth    requisite       pam_nologin.so
+auth    required        pam_succeed_if.so user != root quiet_success
+auth    sufficient      pam_exec.so quiet /usr/libexec/cosmic-fprint-ticket-check
+auth    include         system-local-login
+
+auth    optional        pam_oo7.so
+account include         system-local-login
+session required        pam_loginuid.so
+session optional        pam_keyinit.so force revoke
+session required        pam_limits.so
+session required        pam_env.so readenv=1
+session required        pam_env.so readenv=1 user_readenv=1 envfile=/etc/locale.conf
+session include         system-local-login
+session optional        pam_oo7.so auto_start
+password optional       pam_oo7.so
+password include        system-local-login

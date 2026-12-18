@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 fprintd-rs contributors
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "pam-fprintd"
+description = "Rust PAM module for fingerprint authentication via net.reactivated.Fprint (pam_fprintd-compatible)."
+version.workspace = true
+edition.workspace = true
+rust-version = "1.89"
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish = false
+
+[lib]
+name = "pam_fprintd"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+pam-bindings = "0.4"
+zbus = { version = "6", default-features = false, features = ["tokio", "proxy"] }
+tokio = { version = "1", features = ["rt", "time", "macros", "sync", "net", "io-util"] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+libc = "0.2"
+
+[lints]
+workspace = true

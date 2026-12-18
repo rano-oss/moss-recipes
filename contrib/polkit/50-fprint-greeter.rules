@@ -1,0 +1,14 @@
+// Allow cosmic-greeter to verify fingerprints at the login screen.
+//
+// The greeter process is not the target user, so Claim needs setusername, and
+// there is no active session for that user yet (verify's allow_active=yes does
+// not apply). Lock screen runs as the user and does not need this rule.
+polkit.addRule(function (action, subject) {
+    if (
+        subject.user == "cosmic-greeter" &&
+        (action.id == "net.reactivated.fprint.device.verify" ||
+            action.id == "net.reactivated.fprint.device.setusername")
+    ) {
+        return polkit.Result.YES;
+    }
+});

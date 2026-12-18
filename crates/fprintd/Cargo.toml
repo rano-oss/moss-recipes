@@ -1,0 +1,74 @@
+[package]
+name = "fprintd"
+description = "Pure-Rust fingerprint daemon speaking the net.reactivated.Fprint D-Bus contract (fprintd-compatible)."
+version.workspace = true
+edition.workspace = true
+# zbus 6 requires Rust 1.89; the published libraries keep their separate workspace floor.
+rust-version = "1.89"
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+# Not published: a system daemon is delivered by distro packaging (systemd units, D-Bus policy,
+# PolicyKit actions), the way upstream fprintd is. The library layer below is what crates.io is
+# for.
+publish = false
+
+[[bin]]
+name = "fprintd"
+path = "src/main.rs"
+
+[features]
+default = ["shim"]
+# Dynamically link libfprint via fprint-backend-libfprint + CompositeBackend coexistence.
+# Machine-local Synaptics-only packages build with `--no-default-features` (SynapticsBackend
+# only; no composite, no libfprint).
+shim = [
+  "dep:fprint-backend-libfprint",
+  "dep:fprint-integration",
+  "fprint-integration/shim",
+]
+
+# All real dependencies are Linux-only: the daemon talks to the system D-Bus,
+# PolicyKit and logind, and (with the `shim` feature) drives the libfprint FFI backend.
+# Gating them here keeps the Windows workspace lean — on non-Linux the crate compiles down
+# to a stub `main`.
+[target.'cfg(target_os = "linux")'.dependencies]
+fprint-core = { workspace = true }
+fprint-fp3 = { workspace = true }
+# Always: native Synaptics BMKT (06cb:0123). Package A / `--no-default-features` uses this alone.
+fprint-backend-native = { workspace = true, features = ["usb"] }
+fprint-backend-libfprint = { workspace = true, optional = true }
+# CompositeBackend only when coexisting with the libfprint shim.
+fprint-integration = { workspace = true, optional = true }
+# zbus must use its tokio integration so interface handlers run in the tokio runtime the
+# daemon is built on (the verify/enroll pumps `tokio::spawn` from inside handlers).
+zbus = { version = "6", default-features = false, features = [
+  "tokio",
+  "proxy",
+  "service",
+  "object-manager",
+  "tracing",
+] }
+tokio = { version = "1", features = [
+  "rt",
+  "rt-multi-thread",
+  "sync",
+  "macros",
+  "signal",
+  "time",
+] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+# `StreamExt`, to drain the NameOwnerChanged stream a claim watches. zbus already resolves
+# futures-util, and its SignalStream is a bare `futures_core::Stream` with no inherent `next()`;
+# naming it here adds nothing to the graph and keeps the watcher readable.
+# `alloc` for `join_all` in sleep.rs; previously arrived transitively via the libfprint stack.
+futures-util = { version = "0.3", default-features = false, features = ["alloc"] }
+# NSS-backed uid -> username resolution (`getpwuid_r`), so LDAP/SSSD/systemd-homed accounts resolve
+# and not just the local passwd file — a hand-parse of `/etc/passwd` sees only local users. This is
+# what upstream fprintd does (`getpwuid`), and the daemon is `publish = false`, so the dependency is
+# free to add.
+uzers = "0.12"
+
+[lints]
+workspace = true

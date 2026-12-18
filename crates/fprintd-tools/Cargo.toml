@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2026 fprintd-rs contributors
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+[package]
+name = "fprintd-tools"
+description = "Stock-compatible fprintd CLI helpers (enroll/list/verify/delete) over net.reactivated.Fprint."
+version.workspace = true
+edition.workspace = true
+rust-version = "1.89"
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish = false
+
+[[bin]]
+name = "fprintd-list"
+path = "src/bin/list.rs"
+
+[[bin]]
+name = "fprintd-enroll"
+path = "src/bin/enroll.rs"
+
+[[bin]]
+name = "fprintd-verify"
+path = "src/bin/verify.rs"
+
+[[bin]]
+name = "fprintd-delete"
+path = "src/bin/delete.rs"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "6", default-features = false, features = ["tokio", "proxy"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "signal"] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+clap = { version = "4", features = ["derive"] }
+libc = "0.2"
+
+[lints]
+workspace = true

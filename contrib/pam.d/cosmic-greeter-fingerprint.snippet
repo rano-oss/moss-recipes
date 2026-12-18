@@ -1,0 +1,10 @@
+# Drop into the auth stack used by greetd login and cosmic-greeter lock
+# (PAM service: cosmic-greeter → system-local-login → system-auth).
+#
+# Place BEFORE pam_unix so fingerprint is tried first; keep sufficient so a
+# miss/timeout falls through to password.
+#
+# Example (AerynOS: override via /etc/pam.d/system-auth or package overlay):
+#
+#   auth  sufficient  pam_fprintd.so  max-tries=3  timeout=10
+#   auth  [success=1 default=bad]  pam_unix.so  try_first_pass nullok
