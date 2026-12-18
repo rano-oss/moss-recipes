@@ -1,0 +1,29 @@
+cosmic-osd (1.12.0) noble; urgency=medium
+
+  * Epoch 1.12.0 version update
+
+ -- Michael Murphy <michael@mmurphy.dev>  Tue, 24 Nov 2026 17:22:55 +0100
+
+cosmic-osd (1.11.0) noble; urgency=medium
+
+  * Epoch 1.11.0 version update
+
+ -- Michael Murphy <michael@mmurphy.dev>  Mon, 19 Oct 2026 17:14:21 +0200
+
+cosmic-osd (1.10.0) noble; urgency=medium
+
+  * Epoch 1.10.0 version update
+
+ -- Michael Murphy <michael@mmurphy.dev>  Mon, 05 Oct 2026 21:24:22 +0200
+
+cosmic-osd (1.9.0) noble; urgency=medium
+
+  * Epoch 1.9.0 version update
+
+ -- Michael Murphy <michael@mmurphy.dev>  Tue, 15 Sep 2026 19:18:05 +0200
+
+cosmic-osd (0.1.0) jammy; urgency=medium
+
+  * Initial release.
+
+ -- Ian Scott <idscott@system76.com>  Fri, 29 Jul 2022 19:18:29 -0700
