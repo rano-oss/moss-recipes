@@ -3,11 +3,11 @@
 
 name        : chewingwl
 version     : "0.1.0"
-release     : 1018
+release     : 1019
 homepage    : https://github.com/rano-oss/chewingwl
 upstreams   :
     - git|https://github.com/rano-oss/chewingwl.git :
-        ref: d0f43d0660c762e4ef0e886b365868682fad0214
+        ref: 3d4443011d5294bf99d15b9ade155613f57445ec
 summary     : Chewing / Zhuyin input method for Wayland / COSMIC
 description : |
     Chewing IME for Wayland with xx-input-method support

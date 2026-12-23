@@ -5,12 +5,12 @@
 # Lives in the local moss repo (priority 100) so syncs keep this build.
 
 name        : cosmic-comp
-version     : "1.11.0"
-release     : 1066
+version     : "1.12.0"
+release     : 1067
 homepage    : https://github.com/rano-oss/cosmic-comp
 upstreams   :
     - git|https://github.com/rano-oss/cosmic-comp.git :
-        ref: 048f98991b7557552d981c60e8faffd2f2bb60cd
+        ref: 4e77f6c252fad2569094c6b28e909ea48a293d59
 summary     : Cosmic Desktop Compositor (IME dogfood)
 description : |
     Cosmic Desktop Compositor with experimental xx-input-method /
