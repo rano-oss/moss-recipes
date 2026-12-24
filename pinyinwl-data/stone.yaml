@@ -3,11 +3,11 @@
 
 name        : pinyinwl-data
 version     : "0.1.0"
-release     : 1001
-homepage    : https://github.com/rano-oss/libchinese
+release     : 1002
+homepage    : https://github.com/rano-oss/libpinyin
 upstreams   :
     # __RECIPE_DIR__ is rewritten to an absolute path by just/CI before boulder runs
-    - "file:///__RECIPE_DIR__/pinyinwl-data.tar.xz" : b0e79218b6046b72fcb355fa2e005d5b7c59fec2b50e1f989d2dc03dbbd1e6df
+    - "file:///__RECIPE_DIR__/pinyinwl-data.tar.xz" : 8abca97ebf77f323c5856d323dcb15cec0b9c7c831d58cd86a730dbf86acd76a
 summary     : Lexicon data for pinyinwl
 description : |
     Prebuilt libpinyin lexicon trees installed to /usr/share/libpinyin/data.
