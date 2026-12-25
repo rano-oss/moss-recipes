@@ -375,7 +375,7 @@ jobs:
               # package name is everything before the version (last components: VER-REL-1-arch.stone)
               pkg="$(echo "$base" | sed -E 's/-[0-9].*$//')"
               echo "replacing ${pkg} with ${base}"
-              find repo/x86_64 -maxdepth 1 -type f -name "${pkg}-*.stone" -delete
+              find repo/x86_64 -maxdepth 1 -type f -name "${pkg}-[0-9]*.stone" -delete
               mv -v "$stone" repo/x86_64/
             done < <(find stones-new -type f -name '*.stone' -print0)
           fi
