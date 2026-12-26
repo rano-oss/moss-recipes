@@ -3,11 +3,11 @@
 
 name        : pinyinwl
 version     : "0.1.0"
-release     : 1017
+release     : 1018
 homepage    : https://github.com/rano-oss/pinyinwl
 upstreams   :
     - git|https://github.com/rano-oss/pinyinwl.git :
-        ref: 65f10045a68151d62100f886194eba4bf03269c9
+        ref: ffe578530e23a0347a08416b1ab49704bf89ce9b
 summary     : Pinyin input method for Wayland / COSMIC
 description : |
     Pinyin IME for Wayland using libchinese/libpinyin and
