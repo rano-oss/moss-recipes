@@ -6,11 +6,11 @@
 
 name        : cosmic-comp
 version     : "1.12.0"
-release     : 1068
+release     : 1069
 homepage    : https://github.com/rano-oss/cosmic-comp
 upstreams   :
     - git|https://github.com/rano-oss/cosmic-comp.git :
-        ref: 452c7b0ec33aa6bc48208d6fcc5b8fc6091da45e
+        ref: 37fde6b487b16b06dd6e7bdda514e235960d0c42
 summary     : Cosmic Desktop Compositor (IME dogfood)
 description : |
     Cosmic Desktop Compositor with experimental xx-input-method /
